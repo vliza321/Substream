@@ -1,9 +1,9 @@
 fileFormatVersion: 2
-<<<<<<<< HEAD:Assets/CharacterSpine/IV/SD 분철 (완).atlas.txt.meta
-guid: c9e18aa07e97e1640a6c231dc52bfdd5
-========
+<<<<<<<< HEAD:Assets/Resources/SkillTable.csv.meta
 guid: 174b070c8f70a754da8e818fae24d65f
->>>>>>>> upstream/main:Assets/Resources/SkillTable.csv.meta
+========
+guid: 4af4c1b91caea4b47a06b316c05dc8cb
+>>>>>>>> main:Assets/Resources/UseCardTable.csv.meta
 TextScriptImporter:
   externalObjects: {}
   userData: 

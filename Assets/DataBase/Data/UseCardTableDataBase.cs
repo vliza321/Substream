@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using Unity.VisualScripting;
@@ -11,14 +12,18 @@ public class UseCardTableData
     public bool BeginningCard;
 }
 
-[System.Serializable]
+[CreateAssetMenu(
+    fileName = "UseCardTableDataBase",
+    menuName = "DataBase/UseCardTable"
+)]
 public class UseCardTableDataBase : DataScriptableObjects
 {
+    [NonSerialized]
     //key 는 int 형, CardData의 ID
     public Dictionary<(int, int), UseCardTableData> UseCardTable = new Dictionary<(int, int), UseCardTableData>();
 
     public List<UseCardTableData> UseCardTableList = new List<UseCardTableData>();
-    public override bool TranslateListToDic(int SelectUserID)
+    public override bool TranslateListToDic()
     {
         bool result = true;
         foreach (var data in UseCardTableList)
@@ -32,7 +37,7 @@ public class UseCardTableDataBase : DataScriptableObjects
         return result;
     }
 
-    public override void TranslateDicToListAtSaveDatas(int SelectUserID)
+    public override void TranslateDicToListAtSaveDatas()
     {
         foreach (var data in UseCardTableList)
         {
