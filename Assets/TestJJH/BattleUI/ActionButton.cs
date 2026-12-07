@@ -48,11 +48,19 @@ public class ActionButton : BaseSystem
 
     }
 
-    public override void UnitDying(Flow flow)
+    public override void SetTurn()
     {
-        UnitDyingFlowInput input = (UnitDyingFlowInput)flow.Input;
 
-        int a = input.Victim.Position;
+    }
+
+    public override void SetRound()
+    {
+        
+    }
+
+    public override void UnitDying(Unit unit)
+    {
+        int a = unit.Position;
     }
 
     public IEnumerator GoTo(Vector3 A, Vector3 ToB)

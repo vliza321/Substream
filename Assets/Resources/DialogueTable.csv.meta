@@ -1,0 +1,11 @@
+fileFormatVersion: 2
+<<<<<<<< HEAD:Assets/Resources/SkillTable.csv.meta
+guid: 174b070c8f70a754da8e818fae24d65f
+========
+guid: 70cb306e2d5a4ff43bbdef0c4b8b88b3
+>>>>>>>> upstream/main:Assets/Resources/DialogueTable.csv.meta
+TextScriptImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

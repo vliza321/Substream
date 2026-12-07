@@ -40,19 +40,46 @@ public abstract class ActionContext
 
 public class BattleContext : ActionContext
 {
-    public SkillTableData SkillData;
-    
+    public int SkillID;
+    public ESkillType SkillType;
+    public EPresentationType PresentationType;
+
+    public ESkillTrigger Trigger;
+    public ETargetType TriggerTargetType;
+    public int TriggerConditionValue;
+
+    public EStatSource SkillSource;
+    public ETargetType SkillSourceTargetType;
+    public float EffectValue;
+    public float UpgradeValue;
+    public bool IsFixed;
+    public int HitCount;
+
+    public EScaleType ScaleType;
+    public ETargetType ScaleTypeTargetType;
+    public float ScaleFactor;
+    public int ScaleLimit;
+
+    public EStatusEffectType StatusType;
+    public int StatusCount;
+    public int RoundDuration;
+    public int StatusDuration;
+
+    public bool RefreshTarget;
+    public ETargetType TargetType;
+    public int TargetCount;
+    public EStatSource TargetStatSource;
+
+
     public bool IsCritical;
 
-    // 연출상 공격 또는 이동 대상
-    public Unit PresentationTargetUnit;
+    public List<TargetPair> TargetUnits;
 
-    // 스킬 효과를 적용할 대상 전체
-    public List<Unit> EffectTargetUnits;
+    public SkillTableData SkillData;
 
     public BattleContext() : base()
     {
-        EffectTargetUnits = new List<Unit>();
+        TargetUnits = new List<TargetPair>();
     }
 }
 
@@ -72,7 +99,7 @@ public class RoundEndActionContext : ActionContext
 
 public class UnitDyingActionContext : ActionContext
 {
-    public Unit Victim;
+    public TargetPair Victim;
     public UnitDyingActionContext() : base()
     {
 

@@ -1,5 +1,9 @@
 fileFormatVersion: 2
+<<<<<<<< HEAD:Assets/TestJJH/BattleUI/CardPanelSlot.cs.meta
+guid: b0209af3c9d1c494e8b8156b6c026784
+========
 guid: 3f0c86830a7c93844840ca95057a327a
+>>>>>>>> upstream/main:Assets/DataBase/Data/SkillTableDataBase.cs.meta
 MonoImporter:
   externalObjects: {}
   serializedVersion: 2

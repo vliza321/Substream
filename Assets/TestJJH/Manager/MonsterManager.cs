@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using Unity.VisualScripting;
 using UnityEngine;
@@ -11,62 +10,42 @@ public class MonsterManager : UnitManagingSystem
     {
         m_isSystemAboutCharacter = false;
         m_units = new Dictionary<int, Unit>();
-        m_deadUnits = new LinkedList<Unit>();
     }
 
     public override void InitializeReference(MasterManager masterManager)
     {
         m_masterManager = masterManager;
         m_turnManager = masterManager.TurnManager;
-        m_cardManager = masterManager.CardManager;
     }
 
     public override void DataInitialize()
     {
         // 파티 정보
         int[] monsterID = { 1001 };
-        int num = 1;
+        int i = 1;
         foreach (var a in monsterID)
         {
             UnitTableData MU = DataBase.UnitTable(a);
             UnitTableData newUnit = new UnitTableData(MU);
-            CardTableData UnitUltimateCard = DataBase.CardTable(a);
 
-            newUnit.Init(this,
-                false, num, a,
-                MU.HP, MU.ATK, MU.DEF, MU.Speed,
-                MU.CriticalRate, MU.CriticalDamage,
-                MU.Penetration, MU.AetherRecoverPoint,
-                MU.AggroRate, UnitUltimateCard.Cost,
-                MU.Anim1Type, MU.Anim2Type
-                );
+            newUnit.Init(this, false, i, MU.HP, MU.ATK, MU.DEF, MU.Speed, MU.CriticalRate, MU.CriticalDamage, MU.Penetration, MU.AetherRecoverPoint);
 
-            m_units.Add(newUnit.IdentitierKey, newUnit);
-            num++;
+            m_units.Add(i, newUnit);
+            i++;
         }
         m_partyCount = monsterID.Length;
     }
 
-    public override void UnitDying(Flow flow)
+    public override void UseCard(Card card)
     {
-        UnitDyingFlowInput input = (UnitDyingFlowInput)flow.Input;
+        base.UseCard(card);
+    }
 
-        if (!input.Victim.IsCharacter)
+    public override void UnitDying(Unit unit)
+    {
+        if (!unit.IsCharacter)
         {
-            var deadKeys = m_units
-                .Where(pair => pair.Value.IsDead)
-                .Select(pair => pair.Key)
-                .ToList();
-
-            foreach (var key in deadKeys)
-            {
-                Unit deadUnit = m_units[key];
-
-                if (!m_deadUnits.Contains(deadUnit))
-                {
-                    m_deadUnits.AddLast(deadUnit);
-                }
-            }
+            m_units.Remove(unit.Position);
         }
     }
 }

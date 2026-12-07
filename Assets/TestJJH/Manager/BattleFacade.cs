@@ -6,9 +6,7 @@ using Unity.VisualScripting;
 using UnityEditor.Experimental.GraphView;
 using UnityEngine;
 using UnityEngine.UIElements;
-using static UnityEditor.Timeline.TimelinePlaybackControls;
 using static UnityEngine.GraphicsBuffer;
-using static UnityEngine.UI.CanvasScaler;
 
 public class BattleFacade
 {
@@ -48,460 +46,361 @@ public class BattleFacade
         }
     }
 
-    private Unit GetInspectionTarget(ETargetType TriggerTargetType, CardAbilityFlowInput Input, Unit Target)
+    private bool CheckTrigger(Flow flow, BattleContext context)
     {
-        // =========================================================
-        // 이번 TargetType이 어느 Unit 군을 대상으로 하는지 결정
-        //
-        // Character =  1
-        // Monster   = -1
-        //
-        // Allies =  1
-        // Enemy  = -1
-        //
-        // Character * Allies =  1 *  1 =  1 => Character 대상
-        // Character * Enemy  =  1 * -1 = -1 => Monster 대상
-        // Monster   * Allies = -1 *  1 = -1 => Monster 대상
-        // Monster   * Enemy  = -1 * -1 =  1 => Character 대상
-        // =========================================================
-
-        switch (TriggerTargetType)
+        switch (context.Trigger)
         {
-            case ETargetType.E_NONE:
-                return null;
-            case ETargetType.E_SELECT:
-                return Input.SelectUnit;
-            case ETargetType.E_CASTER:
-                return Input.CasterUnit;
-            case ETargetType.E_TARGET:
-                return Target;
-
-            case ETargetType.E_ALLIES:
-            case ETargetType.E_ENEMY:
-            case ETargetType.E_ADJACENT:
-            case ETargetType.E_CHAINBEHIND:
-                Debug.Log("스킬 발동 조건에 인접 공격과 관통 공격이 섞여 있습니다. 데이터를 확인해주세요.");
-                return null;
-        }
-        return null;
-    }
-
-    private void GetInspectionValue(EValueSource ValueType, Unit InspectionUnit, out bool Result, out float Value, float TotalDamage, float DamageInflicted, Unit target)
-    {
-        Result = true;
-        Value = 0;
-        switch (ValueType)
-        {
-            case EValueSource.E_NONE:
-            case EValueSource.E_FIXED:
-                Result = false;
-                Value = 0;
-                break;
-            case EValueSource.E_MAXAETHER:
-                Value = m_turnManager.CurrentTurnMaxAetherCount;
-                break;
-            case EValueSource.E_AETHER:
-                Value = m_turnManager.CurrentAetherCount;
-                break;
-            case EValueSource.E_MAXSKILLPOINT:
-                Value = InspectionUnit.MaxSkillPointValue.Now;
-                break;
-            case EValueSource.E_SKILLPOINT:
-                Value = InspectionUnit.SkillPointValue.Now;
-                break;
-            case EValueSource.E_DECK:
-                Value = m_cardManager.Hand.Count;
-                break;
-            case EValueSource.E_POSITION:
-                Value = InspectionUnit.Position;
-                break;
-            case EValueSource.E_DISTANCE:
-                if (InspectionUnit == null || target == null)
+            case ESkillTrigger.E_DEFAULT:
+            case ESkillTrigger.E_CARD_USE:
+            case ESkillTrigger.E_WITH_FRONT:
+                return true;
+            case ESkillTrigger.E_HAS_SHOCK:
+                switch (context.TriggerTargetType)
                 {
-                    Debug.LogError(
-                        "DISTANCE Scale 계산에 필요한 Unit이 없습니다. ");// +
-                        //"SkillID : " + context.SkillData.ID);
-
-                    Value = 0.0f;
+                    case ETargetType.E_NONE:
+                        break;
+                    case ETargetType.E_ALLIES:
+                        break;
+                    case ETargetType.E_ENEMY:
+                        break;
+                    case ETargetType.E_ADJACENT:
+                    case ETargetType.E_CHAINBEHIND:
+                        break;
+                    case ETargetType.E_SELECT:
+                        int SelectPos = (flow.Input as CardAbilityFlowInput).SelectTargetPosition;
+                        if(SelectPos > 0)
+                        {
+                            if(m_characterManager.Unit(SelectPos).GetNumericStatusEffect(EStatusEffectType.E_SHOCK) > context.TriggerConditionValue) 
+                                return true;
+                        }
+                        else
+                        {
+                            if (m_monsterManager.Unit(SelectPos * -1).GetNumericStatusEffect(EStatusEffectType.E_SHOCK) > context.TriggerConditionValue)
+                                return true;
+                        }
+                        break;
+                    case ETargetType.E_SELF:
+                        int SelfPos = (flow.Input as CardAbilityFlowInput).CasterUnit.Position;
+                        if (SelfPos > 0)
+                        {
+                            if (m_characterManager.Unit(SelfPos).GetNumericStatusEffect(EStatusEffectType.E_SHOCK) > context.TriggerConditionValue)
+                                return true;
+                        }
+                        else
+                        {
+                            if (m_monsterManager.Unit(SelfPos * -1).GetNumericStatusEffect(EStatusEffectType.E_SHOCK) > context.TriggerConditionValue)
+                                return true;
+                        }
+                        break;
                 }
-                Value = InspectionUnit.Position * (InspectionUnit.IsCharacter ? 1 : -1) 
-                    - target.Position * (target.IsCharacter ? 1 : -1) - ((InspectionUnit.IsCharacter && target.IsCharacter) == false ? 1 : -1);
                 break;
-            case EValueSource.E_DAMAGED_INFLICTED:
-                Value = DamageInflicted;
-                break;
-            case EValueSource.E_TOTALDAMAGE:
-                Value = TotalDamage;
-                break;
-            case EValueSource.E_MAXHP:
-                Value = InspectionUnit.MaxHealthValue.Now;
-                break;
-            case EValueSource.E_DEFAULTHP:
-                Value = InspectionUnit.MaxHealthValue.Base;
-                break;
-            case EValueSource.E_LOSTHP:
-                Value = InspectionUnit.MaxHealthValue.Now - InspectionUnit.HealthValue.Now;
-                break;
-            case EValueSource.E_HP:
-                Value = InspectionUnit.HealthValue.Now;
-                break;
-            case EValueSource.E_DEFAULTATK:
-                Value = InspectionUnit.AttackValue.Base;
-                break;
-            case EValueSource.E_ATK:
-                Value = InspectionUnit.AttackValue.Now;
-                break;
-            case EValueSource.E_DEFAULTDEF:
-                Value = InspectionUnit.DefendValue.Base;
-                break;
-            case EValueSource.E_DEF:
-                Value = InspectionUnit.DefendValue.Now;
-                break;
-            case EValueSource.E_SPEED:
-                Value = InspectionUnit.SpeedValue.Now;
-                break;
-            case EValueSource.E_CRITICALRATE:
-                Value = InspectionUnit.CriticalRateValue.Now;
-                break;
-            case EValueSource.E_CRITICALDAMAGE:
-                Value = InspectionUnit.CriticalDamageValue.Now;
-                break;
-            case EValueSource.E_AETHERRECOVER:
-                Value = InspectionUnit.AetherRecoverValue.Now;
-                break;
-            case EValueSource.E_PENETRATION:
-                Value = InspectionUnit.PenetrationRate.Now;
-                break;
-            case EValueSource.E_AGGRORATE:
-                Value = InspectionUnit.AggroRateValue.Now;
-                break;
-            case EValueSource.E_SHIELD:
-                Value = InspectionUnit.ShieldValue.Now;
-                break;
-            case EValueSource.E_BLEED:
-                Value = InspectionUnit.GetSpecialStatusEffect(EStatusEffectType.E_BLEED);
-                break;
-            case EValueSource.E_SHOCK:
-                Value = InspectionUnit.GetSpecialStatusEffect(EStatusEffectType.E_SHOCK);
-                break;
-            case EValueSource.E_OVERLOAD:
-                Value = InspectionUnit.GetSpecialStatusEffect(EStatusEffectType.E_OVERLOAD);
-                break;
-            case EValueSource.E_PROVOKE:
-                Value = InspectionUnit.GetSpecialStatusEffect(EStatusEffectType.E_PROVOKE);
+            case ESkillTrigger.E_HAS_OVERROAD:
+                switch (context.TriggerTargetType)
+                {
+                    case ETargetType.E_NONE:
+                    case ETargetType.E_ALLIES:
+                    case ETargetType.E_ENEMY:
+                        break;
+                    case ETargetType.E_ADJACENT:
+                    case ETargetType.E_CHAINBEHIND:
+                        break;
+                    case ETargetType.E_SELECT:
+                        int SelectPos = (flow.Input as CardAbilityFlowInput).SelectTargetPosition;
+                        if (SelectPos > 0)
+                        {
+                            if (m_characterManager.Unit(SelectPos).GetNumericStatusEffect(EStatusEffectType.E_OVERLOAD) > context.TriggerConditionValue)
+                                return true;
+                        }
+                        else
+                        {
+                            if (m_monsterManager.Unit(SelectPos * -1).GetNumericStatusEffect(EStatusEffectType.E_OVERLOAD) > context.TriggerConditionValue)
+                                return true;
+                        }
+                        break;
+                    case ETargetType.E_SELF:
+                        int SelfPos = (flow.Input as CardAbilityFlowInput).CasterUnit.Position;
+                        if (SelfPos > 0)
+                        {
+                            if (m_characterManager.Unit(SelfPos).GetNumericStatusEffect(EStatusEffectType.E_OVERLOAD) > context.TriggerConditionValue)
+                                return true;
+                        }
+                        else
+                        {
+                            if (m_monsterManager.Unit(SelfPos * -1).GetNumericStatusEffect(EStatusEffectType.E_OVERLOAD) > context.TriggerConditionValue)
+                                return true;
+                        }
+                        break;
+                }
                 break;
         }
-    }
-
-    private bool CheckTrigger(Flow flow, BattleContext context, Unit target)
-    {
-        if (target == null) return false;
-
-        CardAbilityFlowInput Input = flow.Input as CardAbilityFlowInput;
-
-        // =========================================================
-        // 이번 TargetType이 어느 Unit 군을 대상으로 하는지 결정
-        //
-        // Character =  1
-        // Monster   = -1
-        //
-        // Allies =  1
-        // Enemy  = -1
-        //
-        // Character * Allies =  1 *  1 =  1 => Character 대상
-        // Character * Enemy  =  1 * -1 = -1 => Monster 대상
-        // Monster   * Allies = -1 *  1 = -1 => Monster 대상
-        // Monster   * Enemy  = -1 * -1 =  1 => Character 대상
-        // =========================================================
-
-        int a = Input.CasterUnit.IsCharacter ? 1 : -1;
-        int b = 0;
-
-        bool TargetIsCharacter = a * b > 0 ? true : false;
-
-        float conditionValue = context.SkillData.TriggerConditionValue;
-        float inspectionValue;
-        bool inspectionTest;
-        GetInspectionValue(
-            context.SkillData.TriggerConditionSource,
-            GetInspectionTarget(context.SkillData.TriggerTargetType, Input, target), 
-            out inspectionTest, out inspectionValue,
-            flow.TotalDamage, flow.DamageInflicted(context.SkillData.ID), target);
-
-        if (!inspectionTest)
-        {
-            return true;
-        }
-
-        switch (context.SkillData.TriggerCompareType)
-        {
-            case ETriggerCompareType.E_GREATER:
-                if (inspectionValue > conditionValue) return true;
-                break;
-            case ETriggerCompareType.E_GREATER_EQUAL:
-                if (inspectionValue >= conditionValue) return true;
-                break;
-            case ETriggerCompareType.E_LESS:
-                if (inspectionValue < conditionValue) return true;
-                break;
-            case ETriggerCompareType.E_LESS_EQUAL:
-                if (inspectionValue <= conditionValue) return true;
-                break;
-            case ETriggerCompareType.E_EQUAL:
-                if (inspectionValue == conditionValue) return true;
-                break;
-            case ETriggerCompareType.E_NOT_EQUAL:
-                if (inspectionValue != conditionValue) return true;
-                break;
-        }
-
         return false;
     }
 
-    private void RecordPresentation(Flow flow, BattleContext context, CardAbilityFlowInput Input)
+    private void RecordPresentation(Flow flow, BattleContext context, Unit CasterUnit)
     {
-        if (context.SkillData.PresentationType == EPresentationType.E_DEFAULT)
+        switch (context.PresentationType)
         {
-            return;
+            case EPresentationType.E_DEFAULT:
+                break;
+            case EPresentationType.E_MAGICCAST:
+                flow.Record(new CastResult()
+                {
+                    Caster = new TargetPair()
+                    {
+                        isCharacter = CasterUnit.IsCharacter,
+                        position = CasterUnit.Position
+                    },
+                    IsCritical = context.IsCritical
+                });
+                break;
+            case EPresentationType.E_PHSICALATTACK:
+                flow.Record(new AttackResult()
+                {
+                    Attacker = new TargetPair()
+                    {
+                        isCharacter = CasterUnit.IsCharacter,
+                        position = CasterUnit.Position
+                    },
+                    Target = new TargetPair()
+                    {
+                        isCharacter = context.TargetUnits.Count > 0 ? context.TargetUnits[0].isCharacter : true,
+                        position = context.TargetUnits.Count > 0 ? context.TargetUnits[0].position : 0
+                    },
+                    IsCritical = context.IsCritical
+                });
+                break;
+            case EPresentationType.E_INSTANT:
+                break;
+            case EPresentationType.E_PASSIVETRIGGER:
+                break;
         }
-
-        if (context.PresentationTargetUnit == null) Debug.Log("????");
-
-        var result = new UnitAnimationResult()
-        {
-            Unit = Input.CasterUnit,
-            PresentationType = context.SkillData.PresentationType,
-            Target = context.PresentationTargetUnit
-        };
-
-        flow.Record(result);
     }
 
     // 전투 관련
     public void ApplyDamage(Flow flow, BattleContext context)
     {
-        CardAbilityFlowInput Input = flow.Input as CardAbilityFlowInput;
+        RecordPresentation(flow, context,((CardAbilityFlowInput)(flow.Input)).CasterUnit);
 
-        Unit target = context.PresentationTargetUnit;
-        
-        RecordPresentation(flow, context, Input);
+        if (!CheckTrigger(flow, context))
+        {
+            return;
+        }
 
         // 실제 처리
-        foreach (var DTU in context.EffectTargetUnits)
+        foreach (var target in context.TargetUnits)
         {
-            target = DTU;
-
-            if (!CheckTrigger(flow, context, target))
-            {
-                continue;
-            }
-
-            bool isCharacter = target.IsCharacter;
+            bool isCharacter = target.isCharacter;
 
             if (isCharacter)
             {
-                m_characterManager.DamageToUnit(flow, context, target);
-                m_characterManager.AddStatusEffectToUnit(flow, context, target);
+                m_characterManager.CheckTargetAlive(target.position);
+                m_characterManager.DamageToUnit(flow, context, target.position);
             }
             else
             {
-                m_monsterManager.DamageToUnit(flow, context, target);
-                m_monsterManager.AddStatusEffectToUnit(flow, context, target);
+                m_monsterManager.CheckTargetAlive(target.position);
+                m_monsterManager.DamageToUnit(flow, context, target.position);
             }
         }
-    }
 
-    public void ApplySelfHarm(Flow flow, BattleContext context)
-    {
-        CardAbilityFlowInput Input = flow.Input as CardAbilityFlowInput;
-
-        Unit target = context.PresentationTargetUnit;
-
-        RecordPresentation(flow, context, Input);
-
-        // 실제 처리
-        foreach (var DTU in context.EffectTargetUnits)
-        {
-            target = DTU;
-
-            if (!CheckTrigger(flow, context, target))
-            {
-                continue;
-            }
-
-            bool isCharacter = target.IsCharacter;
-
-            if (isCharacter)
-            {
-                m_characterManager.SelfHarmToUnit(flow, context, target);
-                m_characterManager.AddStatusEffectToUnit(flow, context, target);
-            }
-            else
-            {
-                m_monsterManager.SelfHarmToUnit(flow, context, target);
-                m_monsterManager.AddStatusEffectToUnit(flow, context, target);
-            }
-        }
-    }
         
-    public void ApplyBounce(Flow flow, BattleContext context)
-    {
-        CardAbilityFlowInput Input = flow.Input as CardAbilityFlowInput;
-
-        Unit target = context.PresentationTargetUnit;
-
-        RecordPresentation(flow, context, Input);
-
-        // 실제 처리
-        bool isCharacter = target.IsCharacter;
-
-        if (isCharacter)
+        // 종료 번들 실행
+        Unit Caster = ((CardAbilityFlowInput)flow.Input).CasterUnit;
+        /*
+        if (Caster.IsCharacter)
         {
-            if (CheckTrigger(flow, context, target))
-            {
-                for (int j = 0; j < m_characterManager.BounceCount(flow, context); j++)
-                {
-                    int NewTarget = UnityEngine.Random.Range(0, m_characterManager.AliveUnits.Count);
-                    target = m_characterManager.AliveUnits[NewTarget];
-                    m_characterManager.BounceDamageToUnit(flow, context, target);
-                    m_characterManager.AddStatusEffectToUnit(flow, context, target);
-                }
-            }
+            m_characterManager.DamageEventBundle(flow, context, Caster.Position);
         }
         else
         {
-            if (CheckTrigger(flow, context, target))
-            {
-                for (int j = 0; j < m_monsterManager.BounceCount(flow, context); j++)
-                {
-                    int NewTarget = UnityEngine.Random.Range(0, m_monsterManager.AliveUnits.Count);
-                    target = m_monsterManager.AliveUnits[NewTarget];
-                    m_monsterManager.BounceDamageToUnit(flow, context, target);
-                    m_monsterManager.AddStatusEffectToUnit(flow, context, target);
-                }
-            }
-             
-        }
+            m_monsterManager.DamageEventBundle(flow, context, Caster.Position);
+        }*/
     }
 
-    // 전투 관련
-    public void ApplyHeal(Flow flow, BattleContext context)
+    public void ApplyBounce(Flow flow, BattleContext context)
     {
-        CardAbilityFlowInput Input = flow.Input as CardAbilityFlowInput;
+        RecordPresentation(flow, context, ((CardAbilityFlowInput)(flow.Input)).CasterUnit);
 
-        Unit target = context.PresentationTargetUnit;
-
-        RecordPresentation(flow, context, Input);
+        if (!CheckTrigger(flow, context))
+        {
+            return;
+        }
 
         // 실제 처리
-        foreach (var DTU in context.EffectTargetUnits)
+        foreach (var target in context.TargetUnits)
         {
-            target = DTU;
-
-            if (!CheckTrigger(flow, context, target))
-            {
-                continue;
-            }
-
-            bool isCharacter = target.IsCharacter;
+            bool isCharacter = target.isCharacter;
 
             if (isCharacter)
             {
-                m_characterManager.HealToUnit(flow, context, DTU);
-                m_characterManager.AddStatusEffectToUnit(flow, context, target);
+                m_characterManager.CheckTargetAlive(target.position);
+                m_characterManager.BounceToUnit(flow, context, target.position);
             }
             else
             {
-                m_monsterManager.HealToUnit(flow, context, DTU);
-                m_monsterManager.AddStatusEffectToUnit(flow, context, target);
+                m_monsterManager.CheckTargetAlive(target.position);
+                m_monsterManager.BounceToUnit(flow, context, target.position);
             }
         }
+
+        /*
+        if (Caster.IsCharacter)
+        {
+            m_characterManager.DamageEventBundle(flow, context, Caster.Position);
+        }
+        else
+        {
+            m_monsterManager.DamageEventBundle(flow, context, Caster.Position);
+        }*/
+    }
+
+    public void ApplyHeal(Flow flow, BattleContext context)
+    {
+        RecordPresentation(flow, context, ((CardAbilityFlowInput)(flow.Input)).CasterUnit);
+
+        if (!CheckTrigger(flow, context))
+        {
+            return;
+        }
+
+        // 실제 처리
+        foreach (var target in context.TargetUnits)
+        {
+            bool isCharacter = target.isCharacter;
+
+            if (isCharacter)
+            {
+                m_characterManager.CheckTargetAlive(target.position);
+                m_characterManager.DamageToUnit(flow, context, target.position);
+            }
+            else
+            {
+                m_monsterManager.CheckTargetAlive(target.position);
+                m_monsterManager.DamageToUnit(flow, context, target.position);
+            }
+        }
+
+        /*
+        if (Caster.IsCharacter)
+        {
+            m_characterManager.DamageEventBundle(flow, context, Caster.Position);
+        }
+        else
+        {
+            m_monsterManager.DamageEventBundle(flow, context, Caster.Position);
+        }*/
+
+        // 실제 처리
+        foreach (var target in context.TargetUnits)
+        {
+            bool isCharacter = target.isCharacter;
+
+            if (isCharacter)
+            {
+                m_characterManager.CheckTargetAlive(target.position);
+                m_characterManager.HealToUnit(flow, context, target.position);
+            }
+            else
+            {
+                m_monsterManager.CheckTargetAlive(target.position);
+                m_monsterManager.HealToUnit(flow, context, target.position);
+            }
+        }
+
+        /*
+        // 종료 번들 실행
+        Unit Caster = ((AbilityFlowInput)flow.Input).CasterUnit;
+
+        if (Caster.IsCharacter)
+        {
+            m_characterManager.DamageEventBundle(flow, context, Caster.Position);
+        }
+        else
+        {
+            m_monsterManager.DamageEventBundle(flow, context, Caster.Position);
+        }*/
     }
 
     public void ApplyShield(Flow flow, BattleContext context )
     {
-        CardAbilityFlowInput Input = flow.Input as CardAbilityFlowInput;
+        RecordPresentation(flow, context, ((CardAbilityFlowInput)(flow.Input)).CasterUnit);
 
-        Unit target = context.PresentationTargetUnit;
-
-        RecordPresentation(flow, context, Input);
+        if (!CheckTrigger(flow, context))
+        {
+            return;
+        }
 
         // 실제 처리
-        foreach (var DTU in context.EffectTargetUnits)
+        foreach (var target in context.TargetUnits)
         {
-            target = DTU;
-
-            if (!CheckTrigger(flow, context, target))
-            {
-                continue;
-            }
-
-            bool isCharacter = target.IsCharacter;
+            bool isCharacter = target.isCharacter;
 
             if (isCharacter)
             {
-                m_characterManager.ShieldToUnit(flow, context, target);
-                m_characterManager.AddStatusEffectToUnit(flow, context, target);
+                m_characterManager.CheckTargetAlive(target.position);
+                m_characterManager.ShieldToUnit(flow, context, target.position);
             }
             else
             {
-                m_monsterManager.ShieldToUnit(flow, context, target);
-                m_monsterManager.AddStatusEffectToUnit(flow, context, target);
+                m_monsterManager.CheckTargetAlive(target.position);
+                m_monsterManager.ShieldToUnit(flow, context, target.position);
             }
         }
+
+        /*
+        // 종료 번들 실행
+        if (Caster.IsCharacter)
+        {
+            m_characterManager.DamageEventBundle(flow, context, Caster.Position);
+        }
+        else
+        {
+            m_monsterManager.DamageEventBundle(flow, context, Caster.Position);
+        }*/
     }
 
+    
     // 수치 변화
     public void ApplyChangeVariation(Flow flow, BattleContext context, Unit CasterUnit)
     {
-        CardAbilityFlowInput Input = flow.Input as CardAbilityFlowInput;
+        RecordPresentation(flow, context, CasterUnit);  
 
-        Unit target = context.PresentationTargetUnit;
-        
-        RecordPresentation(flow, context, Input);
-
-        if (CheckTrigger(flow, context, target))
+        if (!CheckTrigger(flow, context))
         {
-            switch (context.SkillData.TargetStatSource)
-            {
-                // 타겟 없어도 작동해야됨 
-                case EStatSource.E_MAXAETHER:
-                    if (context.SkillData.RoundDuration < 0 && context.SkillData.TurnDuration < 0) m_turnManager.ExpendBattleModifieAetherCount(flow, (int)context.SkillData.EffectValue);
-                    else m_turnManager.ExpendModifieAetherCount(flow, (int)context.SkillData.EffectValue, (int)context.SkillData.RoundDuration, (int)context.SkillData.TurnDuration);
-                    return;
-                case EStatSource.E_AETHER:
-                    int CoverAether = 0;
-                    if (context.SkillData.EffectValue >= 99)
-                        CoverAether = m_turnManager.CurrentTurnMaxAetherCount - m_turnManager.CurrentAetherCount;
-                    else CoverAether = (int)context.SkillData.EffectValue;
-                    m_turnManager.RecoverAether(flow, CoverAether);
-                    return;
-                case EStatSource.E_MAXSKILLPOINT:
-                    return;
-                case EStatSource.E_SKILLPOINT:
-                    return;
-            }
+            return;
         }
 
-            // 실제 처리
-        foreach (var DTU in context.EffectTargetUnits)
+        switch (context.TargetStatSource)
         {
-            target = DTU;
+            // 타겟 없어도 작동해야됨 
+            case EStatSource.E_MAXAETHER:
+                m_turnManager.ExpendMaxAetherCount((int)context.EffectValue);
+                flow.Record(new ChangeAetherResult());
+                return;
+            case EStatSource.E_AETHER:
+                int CoverAether = 0;
+                if (context.EffectValue >= 99)
+                    CoverAether =
+                        m_turnManager.CurrentTurnMaxEtherCount - m_turnManager.CurrentAetherCount;
+                else CoverAether = (int)context.EffectValue;
+                m_turnManager.UseAether(-CoverAether);
+                flow.Record(new ChangeAetherResult());
+                return;
+        }
 
-            if (!CheckTrigger(flow, context, target))
-            {
-                continue;
-            }
-
-            bool isCharacter = target.IsCharacter;
+        foreach (var target in context.TargetUnits)
+        {
+            bool isCharacter = target.isCharacter;
 
             if (isCharacter)
             {
-                m_characterManager.NumericStatusEffecttToUnit(flow, context, target);
+                m_characterManager.CheckTargetAlive(target.position);
+                m_characterManager.NumericStatusEffecttToUnit(flow, context, target.position);
             }
             else
             {
-                m_monsterManager.NumericStatusEffecttToUnit(flow, context, target);
+                m_monsterManager.CheckTargetAlive(target.position);
+                m_monsterManager.NumericStatusEffecttToUnit(flow, context, target.position);
             }
         }
     }
@@ -509,31 +408,27 @@ public class BattleFacade
     // 단일 상태이상 관련만
     public void ApplyStatusEffect(Flow flow, BattleContext context , Unit CasterUnit)
     {
-        CardAbilityFlowInput Input = flow.Input as CardAbilityFlowInput;
+        RecordPresentation(flow, context, CasterUnit);
 
-        Unit target = context.PresentationTargetUnit;
-
-        RecordPresentation(flow, context, Input);
+        if (!CheckTrigger(flow, context))
+        {
+            return;
+        }
 
         // 실제 처리
-        foreach (var DTU in context.EffectTargetUnits)
+        foreach (var target in context.TargetUnits)
         {
-            target = DTU;
-
-            if (!CheckTrigger(flow, context, target))
-            {
-                continue;
-            }
-
-            bool isCharacter = DTU.IsCharacter;
+            bool isCharacter = target.isCharacter;
 
             if (isCharacter)
             {
-                m_characterManager.AddStatusEffectToUnit(flow, context, target);
+                m_characterManager.CheckTargetAlive(target.position);
+                m_characterManager.AddStatusEffectToUnit(flow, context, target.position);
             }
             else
             {
-                m_monsterManager.AddStatusEffectToUnit(flow, context, target);
+                m_monsterManager.CheckTargetAlive(target.position);
+                m_monsterManager.AddStatusEffectToUnit(flow, context, target.position);
             }
         }
     }
@@ -541,28 +436,45 @@ public class BattleFacade
     // 카드 관련
     public void DrawCard(Flow flow, CardAbilityFlowInput input, BattleContext context)
     {
-        CardAbilityFlowInput Input = flow.Input as CardAbilityFlowInput;
+        RecordPresentation(flow, context, input.CasterUnit);
 
-        Unit target = input.CasterUnit;
-
-        RecordPresentation(flow, context, Input);
-
-        if (!CheckTrigger(flow, context, target))
+        if (!CheckTrigger(flow, context))
         {
             return;
         }
 
+        m_cardManager.DrawCard(input.CasterUnit, (int)context.EffectValue);
+        m_cardManager.DrawNewHandCard();
+        m_cardManager.AddTemtQueueCardsToHand();
         flow.Record(new CardDrawResult()
         {
-            Drawer = target,
-            Cards = m_cardManager.DrawCard(input.CasterUnit, (int)context.SkillData.EffectValue)
+            Amount = (int)context.EffectValue
         });
+    }
+
+    public void DrawCard(Flow flow, SystemDrawCardFlowInput input, DrawCardActionContext context)
+    {
+        m_cardManager.DrawCard(input.CasterUnit, ((int)context.Amount));
+        m_cardManager.DrawNewHandCard();
+        m_cardManager.AddTemtQueueCardsToHand();
+        flow.Record(new CardDrawResult()
+        {
+            Amount = ((int)context.Amount)
+        });
+    }
+
+    public void DiscardCard(Flow flow, BattleContext context)
+    {
+
     }
 
     // 턴 관련
     public void TurnEnd(Flow flow, TurnEndActionContext context )
     {
-        m_masterManager.ApplySetTurn(flow);
+        m_characterManager.SetTurn(flow);
+        m_monsterManager.SetTurn(flow);
+
+        m_masterManager.ApplySetTurn();
 
         flow.Record(new TurnEndResult()
         { });
@@ -570,7 +482,7 @@ public class BattleFacade
 
     public void RoundEnd(Flow flow, RoundEndActionContext context)
     {
-        m_masterManager.ApplySetRound(flow);
+        m_masterManager.ApplySetRound();
 
         flow.Record(new RoundEndResult()
         { });
@@ -578,20 +490,30 @@ public class BattleFacade
 
     public void UnitDying(Flow flow, UnitDyingActionContext context)
     {
-        UnitDyingFlowInput input = (UnitDyingFlowInput)flow.Input;
+        TargetPair victim = context.Victim;
 
-        // 실제 사망 확정은 Death Flow가 실행될 때 한다.
-        if (input.Victim.IsDead) return;
+        if (victim.isCharacter)
+        {
+            m_characterManager.Unit(victim.position).UnitDead(flow);
+            m_masterManager.UnitDying(m_characterManager.Unit(victim.position));
+        }
+        else
+        {
+            m_monsterManager.Unit(victim.position).UnitDead(flow);
+            m_masterManager.UnitDying(m_monsterManager.Unit(victim.position));
+        }
 
-        input.Victim.IsDead = true;
+        flow.Record(new UnitDyingResult()
+        {
+            Victim = victim
+        });
+    }
 
-        m_masterManager.ApplyUnitDying(flow);
-
-        flow.Record(
-            new UnitDyingResult()
-            {
-                Victim = input.Victim
-            }
-        );
+    public void ETC(Flow flow, BattleContext context)
+    {
+        if (!CheckTrigger(flow, context))
+        {
+            return;
+        }
     }
 }

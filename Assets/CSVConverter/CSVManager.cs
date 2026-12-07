@@ -13,22 +13,33 @@ public class CSVManager : MonoBehaviour
 
     [SerializeField]
     private List<string> FILE_NAME = new List<string> { 
-        "UnitTable",
         "CardTable",
         "UseCardTable",
         "SkillTable",
+        "UnitTable",
         "LocalUser",
+        //"StatusEffect",
     };
-
     //CSV파일 파싱 직후 저장 공간
-    private List<Dictionary<string, object>> UnitTable = new List<Dictionary<string, object>>();
     private List<Dictionary<string, object>> CardTable = new List<Dictionary<string, object>>();
     private List<Dictionary<string, object>> UseCardTable = new List<Dictionary<string, object>>();
     private List<Dictionary<string, object>> SkillTable = new List<Dictionary<string, object>>();
+    private List<Dictionary<string, object>> UnitTable = new List<Dictionary<string, object>>();
     private List<Dictionary<string, object>> LocalUser = new List<Dictionary<string, object>>();
+    private List<Dictionary<string, object>> StatusEffect = new List<Dictionary<string, object>>();
 
     public void Initialize(Dictionary<string, DataScriptableObjects> database)
     {
+        if (instance == null)
+        {
+            instance = this;
+            DontDestroyOnLoad(gameObject);
+        }
+        else
+        {
+            Destroy(gameObject); // 중복 생성 방지
+        }
+
         foreach (var fn in FILE_NAME)
         {
             object fnValue = GetFieldByString(fn);
@@ -66,6 +77,9 @@ public class CSVManager : MonoBehaviour
 
     private bool ConvertCSVToScriptableObject(string dataName, List<Dictionary<string, object>> parsedData, Dictionary<string,DataScriptableObjects> datacontainers)
     {
+        Debug.Log(dataName);
+
+        //불러올 data파일 + "Data" 문자열을 추가하여 타입을 찾음
         Type type = Type.GetType(dataName + "Data");
         if (type == null)
         {
@@ -137,6 +151,7 @@ public class CSVManager : MonoBehaviour
                         // data에서 가져온 값을 속성의 타입에 맞게 변환하여 newData의 해당 속성에 저장
                         fieldesType[i].SetValue(newData, Convert.ChangeType(dataTable[fieldesName[i]], fieldesType[i].FieldType));
                     }
+                    Debug.Log(fieldesName[i]);
                 }
             }
             if (!datacontainers.ContainsKey(dataName))

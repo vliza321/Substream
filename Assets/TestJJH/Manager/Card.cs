@@ -4,7 +4,6 @@ using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using System.Collections.Generic;
 using System;
-using Unity.VisualScripting;
 
 [Serializable]
 public class Card
@@ -14,43 +13,38 @@ public class Card
     [SerializeField]
     private CardTableData m_cardData;
 
-    private float m_recordAmount;
-
-    private float m_memoryImprintRate;
-
-    public float MemoryImprintRate => m_memoryImprintRate;
+    private float RecordAmount;
 
     public float RecordedAmount()
     {
-        return m_recordAmount;
+        return RecordAmount;
     }
 
-    public void Record(float amount)
+    public void Recorde(float amount)
     {
-        m_recordAmount += amount;
+        RecordAmount += amount;
     }
 
     public void ReInit()
     {
-        m_recordAmount = 0;
+        RecordAmount = 0;
     }
 
     public void Initialize(Unit unit, CardTableData cardData)
     {
-        m_recordAmount = 0;
-        m_memoryImprintRate = 0;
+        RecordAmount = 0;
         m_unit = unit;
         m_cardData = new CardTableData
         {
             ID = cardData.ID,
             Name = cardData.Name,
-            ActionCategory = cardData.ActionCategory,
+            CardType = cardData.CardType,
             CardRarity = cardData.CardRarity,
             Cost = cardData.Cost,
-            SelectType = cardData.SelectType,
+            Texture = cardData.Texture,
             CardText = cardData.CardText,
             SkillID = cardData.SkillID,
-            Sound = cardData.Sound
+            TargetType = cardData.TargetType
         };
     }
 

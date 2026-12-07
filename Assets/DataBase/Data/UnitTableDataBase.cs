@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -19,21 +18,16 @@ public class UnitTableData : Unit
     public float CriticalDamage;
     public int AetherRecoverPoint;
     public float Penetration;
-    public float AggroRate;
-    public string AnimationPrefab;
-    public EUnitAnimType Anim1Type;
-    public EUnitAnimType Anim2Type;
+    public string CharacterAnimationPrefab;
 
     public override int IngameUnitID()
     {
         return ID;
     }
-
     public UnitTableData()
     {
 
     }
-
     public UnitTableData(UnitTableData Prototype)
     {
         this.ID = Prototype.ID;
@@ -45,27 +39,21 @@ public class UnitTableData : Unit
         this.CriticalRate = Prototype.CriticalRate;
         this.CriticalDamage = Prototype.CriticalDamage;
         this.AetherRecoverPoint = Prototype.AetherRecoverPoint;
-        this.Penetration = Prototype.Penetration;
-        this.AggroRate = Prototype.AggroRate;
-        this.AnimationPrefab = Prototype.AnimationPrefab;
-        this.Anim1Type = Prototype.Anim1Type;
-        this.Anim2Type = Prototype.Anim2Type;
+        this.CharacterAnimationPrefab = Prototype.CharacterAnimationPrefab;
     }
 }
 
-[CreateAssetMenu(
-    fileName = "UnitTableDataBase",
-    menuName = "DataBase/UnitTable"
-)]
+[System.Serializable]
 public class UnitTableDataBase : DataScriptableObjects
 {
+    [Serialize]
     //key 는 (int,int,int)형식, 순서대로 UserID, PrototypeUnitID, InstanceID
     public Dictionary<int, UnitTableData> UnitTable = new Dictionary<int, UnitTableData>();
 
 
     public List<UnitTableData> UnitTableList = new List<UnitTableData>();
 
-    public override bool TranslateListToDic()
+    public override bool TranslateListToDic(int SelectUserID)
     {
         bool result = true;
         foreach (var data in UnitTableList)
@@ -78,7 +66,7 @@ public class UnitTableDataBase : DataScriptableObjects
         return result;
     }
 
-    public override void TranslateDicToListAtSaveDatas()
+    public override void TranslateDicToListAtSaveDatas(int SelectUserID)
     {
         foreach (var data in UnitTableList)
         {

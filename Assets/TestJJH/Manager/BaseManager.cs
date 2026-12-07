@@ -22,24 +22,29 @@ public abstract class BaseManager : AccessableDataBase
     {
     }
 
+    public virtual void SetTurn()
+    {
+    }
+
+    public virtual void SetRound()
+    {
+
+    }
+
     public virtual void UseCard(Card card)
     {
     }
 
-    public virtual void DiscardCard(Card card)
-    { }
+    public abstract void UnitDying(Unit unit);
 
     public bool ConnectsDataBase()
     {
-        if (!ConnectDataBase(
-            m_masterManager.DataBaseManager, 
-            m_masterManager.ResourceManager))
+        if (!ConnectDataBase())
         {
             return false;
         }
         return true;
     }
-
 }
 
 interface IUpdatableManager

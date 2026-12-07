@@ -1,12 +1,11 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
-using Unity.VisualScripting;
 using UnityEngine;
 
 public class ContextGenerator
 {
-    private DataBaseManager m_dbLoader;
+    private DontDestroyOnLoadManager m_dbLoader;
 
 
     private ContextWriterFactory m_writerFactory;
@@ -15,7 +14,7 @@ public class ContextGenerator
         m_writerFactory = new ContextWriterFactory();
     }
 
-    public void DataInitialize(DataBaseManager dbloader)
+    public void DataInitialize(DontDestroyOnLoadManager dbloader)
     {
         m_dbLoader = dbloader;
     }
@@ -30,7 +29,7 @@ public class ContextGenerator
                 {
                     SkillTableData SkillData = m_dbLoader.SkillTable(id);
                     BattleContext bc = new BattleContext();
-                    bc.SkillData = SkillData.Clone();
+                    bc.SkillData = SkillData;
                     contexts.Add(bc);
                     m_writerFactory.Write(flow, bc);
                 }

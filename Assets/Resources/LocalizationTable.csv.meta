@@ -1,0 +1,11 @@
+fileFormatVersion: 2
+<<<<<<<< HEAD:Assets/Resources/UseCardTable.csv.meta
+guid: 4af4c1b91caea4b47a06b316c05dc8cb
+========
+guid: 5c88eb321f866484b81e56759721b8a3
+>>>>>>>> upstream/main:Assets/Resources/LocalizationTable.csv.meta
+TextScriptImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

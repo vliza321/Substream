@@ -10,28 +10,25 @@ public class CardTableData
 {
     public int ID;
     public string Name;
-    public EActionCategory ActionCategory;
+    public ECardType CardType;
     public ECardRarity CardRarity;
     public int Cost;
-    public ESelectType SelectType;
+    public ETargetType TargetType;
     public string CardText;
+    public string Texture;
     public List<int> SkillID = new List<int>();
     public string Sound;
 }
 
-[CreateAssetMenu(
-    fileName = "CardTableDataBase",
-    menuName = "DataBase/CardTable"
-)]
+[System.Serializable]
 public class CardTableDataBase : DataScriptableObjects
 {
-    [NonSerialized]
+    [Serialize]
     //key 는 int 형, CardData의 ID
     public Dictionary<int, CardTableData> CardTable = new Dictionary<int, CardTableData>();
 
     public List<CardTableData> CardTableList = new List<CardTableData>();
-
-    public override bool TranslateListToDic()
+    public override bool TranslateListToDic(int SelectUserID)
     {
         bool result = true;
         foreach (var data in CardTableList)
@@ -44,7 +41,7 @@ public class CardTableDataBase : DataScriptableObjects
         return result;
     }
 
-    public override void TranslateDicToListAtSaveDatas()
+    public override void TranslateDicToListAtSaveDatas(int SelectUserID)
     {
         foreach (var data in CardTableList)
         {

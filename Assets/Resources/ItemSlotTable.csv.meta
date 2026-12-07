@@ -1,0 +1,11 @@
+fileFormatVersion: 2
+<<<<<<<< HEAD:Assets/Resources/UnitTable.csv.meta
+guid: 0db03498cd92fe7478c83e2bb33fd2ca
+========
+guid: 3b92e13e1df3f274b8a2b3561e29fbe5
+>>>>>>>> upstream/main:Assets/Resources/ItemSlotTable.csv.meta
+TextScriptImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

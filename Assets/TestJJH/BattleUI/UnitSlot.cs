@@ -6,13 +6,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class HealthBarState
-{
-    public float HP;
-    public float MaxHP;
-    public float Shield;
-}
-
 public class UnitSlot : UIObject
 {
     [SerializeField]
@@ -22,22 +15,13 @@ public class UnitSlot : UIObject
     [SerializeField]
     private Transform m_nowTurnIndicator;
     [SerializeField]
-    private Slider m_healthPointSlider;
+    private Transform m_shieldSliderBGI;
     [SerializeField]
-    private Slider m_shieldPointSlider;
+    private Slider m_healthPointSlider;
     [SerializeField]
     private Button m_selectButton;
     [SerializeField]
     private EventTrigger m_eventTrigger;
-    [SerializeField]
-    private SkeletonAnimation m_skeletonAnimation;
-    
-    private HealthBarState m_healthBarState;
-
-    public SkeletonAnimation SkeletonAnimation
-    {
-        get { return m_skeletonAnimation; }
-    }
 
     public EventTrigger EventTrigger
     {
@@ -51,9 +35,9 @@ public class UnitSlot : UIObject
     {
         get { return m_nowTurnIndicator; }
     }
-    public Slider ShieldPointSlider
+    public Transform ShieldSliderBGI
     {
-        get { return m_shieldPointSlider; }
+        get { return m_shieldSliderBGI; }
     }
 
     public GameObject UnitSpine
@@ -66,16 +50,8 @@ public class UnitSlot : UIObject
         get { return m_selectButton; }
     }
 
-    public HealthBarState HealthBarState
-    {
-        get { return m_healthBarState; }
-    }
-
-    public bool IsAnimationBusy { get; set; }
-
     public void Initialize()
     {
-        m_healthBarState = new HealthBarState();
         m_statusEffectUIPanel.Initialize();
         TurnOn();
     }
@@ -92,7 +68,6 @@ public class UnitSlot : UIObject
     {
         yield return null;
         m_healthPointSlider.gameObject.SetActive(false);
-        m_shieldPointSlider.gameObject.SetActive(false);
         m_statusEffectUIPanel.gameObject.SetActive(false);
     }
 
@@ -100,17 +75,11 @@ public class UnitSlot : UIObject
     {
         m_unitSpine.gameObject.SetActive(true);
         m_healthPointSlider.gameObject.SetActive(true);
-        m_shieldPointSlider.gameObject.SetActive(true);
         m_statusEffectUIPanel.gameObject.SetActive(true);
     }
 
-    public void NewStatusEffect(Sprite uiSprite, EStatusEffectType statusType, int stack)
+    public void ChangeStatusEffect(Sprite uiSprite, EStatusEffectType statusType, int duration, int stack, bool isNew)
     {
-        m_statusEffectUIPanel.NewStatusEffect(uiSprite, statusType, stack);
-    }
-
-    public void ChangeStatusEffect(Sprite uiSprite, EStatusEffectType statusType, int stack)
-    {
-        m_statusEffectUIPanel.ChangeStatusEffect(uiSprite, statusType, stack);
+        m_statusEffectUIPanel.ChangeStatusEffect(uiSprite, statusType, duration, stack, isNew);
     }
 }

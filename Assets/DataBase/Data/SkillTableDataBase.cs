@@ -11,66 +11,43 @@ public class SkillTableData
     public int ID;
     public ESkillType SkillType;
     public EPresentationType PresentationType;
-    public EPresentationGroupType PresentationGroupType;
 
-    public EValueSource TriggerConditionSource;
+    public ESkillTrigger Trigger;
     public ETargetType TriggerTargetType;
-    public ETriggerCompareType TriggerCompareType;
     public int TriggerConditionValue;
 
-    public ETargetType SkillSourceTargetType;
     public EStatSource SkillSource;
+    public ETargetType SkillSourceTargetType;
     public float EffectValue;
     public float UpgradeValue;
     public bool IsFixed;
     public int HitCount;
 
-    public ETargetType ScaleTargetType;
-    public EScaleApplyType ScaleApplyType;
-    public EValueSource ScaleType;
+    public EScaleType ScaleType;
+    public ETargetType ScaleTypeTargetType;
     public float ScaleFactor;
     public int ScaleLimit;
 
     public EStatusEffectType StatusType;
     public int StatusCount;
     public int RoundDuration;
-    public int TurnDuration;
+    public int StatusDuration;
 
-    public EAnchorResolveType AnchorResolveType;
-    public bool ConditionIsHighest;
-    public EStatSource ConditionStat;
-    public bool ConditionTargetIsAlies;
-    public bool SaveAnchor;
-
-    public ETargetResolveMode TargetResolveMode;
-    public ETargetRuleSource TargetRuleSource;
-    public bool TargetTeamScope;
-    public ETargetRuleOperation TargetRuleOperation;
-
-    public int TargetRange;
+    public bool RefreshTarget;
+    public ETargetType TargetType;
     public int TargetCount;
-    public bool SaveTarget;
-
     public EStatSource TargetStatSource;
-
-    public SkillTableData Clone()
-    {
-        return (SkillTableData)MemberwiseClone();
-    }
 }
 
-[CreateAssetMenu(
-    fileName = "SkillTableDataBase",
-    menuName = "DataBase/SkillTable"
-)]
+[System.Serializable]
 public class SkillTableDataBase : DataScriptableObjects
 {
-    [NonSerialized]
+    [Serialize]
     //key 는 int 형, CardData의 ID
     public Dictionary<int, SkillTableData> SkillTable = new Dictionary<int, SkillTableData>();
 
     public List<SkillTableData> SkillTableList = new List<SkillTableData>();
-    public override bool TranslateListToDic()
+    public override bool TranslateListToDic(int SelectUserID)
     {
         bool result = true;
         foreach (var data in SkillTableList)
@@ -83,7 +60,7 @@ public class SkillTableDataBase : DataScriptableObjects
         return result;
     }
 
-    public override void TranslateDicToListAtSaveDatas()
+    public override void TranslateDicToListAtSaveDatas(int SelectUserID)
     {
         foreach (var data in SkillTableList)
         {

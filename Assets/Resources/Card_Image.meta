@@ -1,5 +1,9 @@
 fileFormatVersion: 2
+<<<<<<<< HEAD:Assets/BootStrap.meta
+guid: 1f9e4435a4373374683c1445d4eafb21
+========
 guid: 30c61f280f994e142a7691c405f5f201
+>>>>>>>> upstream/main:Assets/Resources/Card_Image.meta
 folderAsset: yes
 DefaultImporter:
   externalObjects: {}
